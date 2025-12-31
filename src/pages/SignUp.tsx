@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Gamepad2, ArrowLeft, User, GraduationCap } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff, Gamepad2, ArrowLeft, User, GraduationCap, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
 const SignUp = () => {
   const { t } = useLanguage();
   const { toast } = useToast();
+  const { signUp, user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
@@ -20,6 +23,12 @@ const SignUp = () => {
     grade: '',
   });
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate('/');
+    }
+  }, [user, authLoading, navigate]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -37,17 +46,36 @@ const SignUp = () => {
       return;
     }
 
-    setIsLoading(true);
-
-    // Simulate sign up
-    setTimeout(() => {
-      setIsLoading(false);
+    if (formData.password.length < 6) {
       toast({
-        title: 'Account created! 🎉',
-        description: 'Welcome to VidyaQuest! Start your learning adventure.',
+        title: 'Password too short',
+        description: 'Password must be at least 6 characters.',
+        variant: 'destructive',
       });
-    }, 1500);
+      return;
+    }
+
+    setIsLoading(true);
+    const { error } = await signUp(
+      formData.email, 
+      formData.password, 
+      formData.fullName,
+      formData.grade ? parseInt(formData.grade) : undefined
+    );
+    setIsLoading(false);
+
+    if (!error) {
+      navigate('/');
+    }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -186,6 +214,7 @@ const SignUp = () => {
                   placeholder="••••••••"
                   className="pl-12 pr-12 py-6 rounded-xl bg-muted border-0"
                   required
+                  minLength={6}
                 />
                 <button
                   type="button"
@@ -210,6 +239,7 @@ const SignUp = () => {
                   placeholder="••••••••"
                   className="pl-12 py-6 rounded-xl bg-muted border-0"
                   required
+                  minLength={6}
                 />
               </div>
             </div>
@@ -219,7 +249,14 @@ const SignUp = () => {
               className="w-full orange-gradient text-secondary-foreground py-6 rounded-xl text-lg"
               disabled={isLoading}
             >
-              {isLoading ? 'Creating account...' : t('createAccount')}
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Creating account...
+                </>
+              ) : (
+                t('createAccount')
+              )}
             </Button>
           </form>
 
