@@ -1,0 +1,345 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Timer, CheckCircle, XCircle, Trophy, ArrowRight, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import Navbar from '@/components/Navbar';
+
+interface Question {
+  id: string;
+  question: string;
+  question_hi: string | null;
+  question_te: string | null;
+  options: string[];
+  correct_answer: number;
+  explanation: string | null;
+  explanation_hi: string | null;
+  explanation_te: string | null;
+}
+
+interface Quiz {
+  id: string;
+  title: string;
+  title_hi: string | null;
+  title_te: string | null;
+  xp_reward: number;
+  time_limit_seconds: number;
+}
+
+const QuizPage = () => {
+  const { quizId } = useParams();
+  const navigate = useNavigate();
+  const { language } = useLanguage();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [isComplete, setIsComplete] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [startTime] = useState(Date.now());
+
+  useEffect(() => {
+    const fetchQuiz = async () => {
+      if (!quizId) return;
+
+      const { data: quizData, error: quizError } = await supabase
+        .from('quizzes')
+        .select('*')
+        .eq('id', quizId)
+        .single();
+
+      if (quizError) {
+        console.error('Error fetching quiz:', quizError);
+        toast({
+          title: 'Error',
+          description: 'Failed to load quiz',
+          variant: 'destructive',
+        });
+        navigate('/games');
+        return;
+      }
+
+      const { data: questionsData, error: questionsError } = await supabase
+        .from('quiz_questions')
+        .select('*')
+        .eq('quiz_id', quizId)
+        .order('order_index');
+
+      if (questionsError) {
+        console.error('Error fetching questions:', questionsError);
+        return;
+      }
+
+      setQuiz(quizData);
+      setQuestions(questionsData.map(q => ({
+        ...q,
+        options: Array.isArray(q.options) ? q.options : JSON.parse(q.options as string)
+      })));
+      setTimeLeft(quizData.time_limit_seconds);
+      setLoading(false);
+    };
+
+    fetchQuiz();
+  }, [quizId, navigate, toast]);
+
+  useEffect(() => {
+    if (timeLeft > 0 && !isComplete) {
+      const timer = setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            handleComplete();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [timeLeft, isComplete]);
+
+  const getLocalizedText = (en: string, hi: string | null, te: string | null) => {
+    if (language === 'hi' && hi) return hi;
+    if (language === 'te' && te) return te;
+    return en;
+  };
+
+  const handleAnswer = (index: number) => {
+    if (showResult) return;
+    setSelectedAnswer(index);
+    setShowResult(true);
+
+    if (index === questions[currentIndex].correct_answer) {
+      setScore(prev => prev + 1);
+    }
+  };
+
+  const handleNext = () => {
+    if (currentIndex < questions.length - 1) {
+      setCurrentIndex(prev => prev + 1);
+      setSelectedAnswer(null);
+      setShowResult(false);
+    } else {
+      handleComplete();
+    }
+  };
+
+  const handleComplete = async () => {
+    setIsComplete(true);
+    const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+    const xpEarned = Math.floor((score / questions.length) * (quiz?.xp_reward || 50));
+
+    if (user && quiz) {
+      const { error } = await supabase.from('quiz_attempts').insert({
+        user_id: user.id,
+        quiz_id: quiz.id,
+        score,
+        total_questions: questions.length,
+        time_taken_seconds: timeTaken,
+        xp_earned: xpEarned,
+      });
+
+      if (error) {
+        console.error('Error saving attempt:', error);
+      } else {
+        // Fetch current XP and update
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('total_xp')
+          .eq('user_id', user.id)
+          .single();
+        
+        if (profileData) {
+          const newXp = (profileData.total_xp || 0) + xpEarned;
+          const newLevel = Math.floor(newXp / 500) + 1;
+          
+          await supabase
+            .from('profiles')
+            .update({ total_xp: newXp, current_level: newLevel })
+            .eq('user_id', user.id);
+        }
+      }
+    }
+
+    toast({
+      title: `Quiz Complete! 🎉`,
+      description: `You scored ${score}/${questions.length} and earned ${xpEarned} XP!`,
+    });
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  if (isComplete) {
+    const percentage = Math.round((score / questions.length) * 100);
+    const xpEarned = Math.floor((score / questions.length) * (quiz?.xp_reward || 50));
+
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 pt-24 pb-12">
+          <div className="max-w-lg mx-auto text-center">
+            <div className="w-24 h-24 hero-gradient rounded-full flex items-center justify-center mx-auto mb-6">
+              <Trophy className="w-12 h-12 text-primary-foreground" />
+            </div>
+            <h1 className="font-display font-bold text-4xl mb-4">Quiz Complete!</h1>
+            <p className="text-muted-foreground text-lg mb-8">
+              Great job completing the quiz!
+            </p>
+
+            <div className="bg-card rounded-3xl border border-border p-8 mb-8">
+              <div className="text-6xl font-bold text-primary mb-2">{percentage}%</div>
+              <p className="text-muted-foreground mb-6">
+                {score} out of {questions.length} correct
+              </p>
+
+              <div className="flex justify-center gap-4">
+                <div className="bg-muted rounded-2xl px-6 py-4">
+                  <div className="text-2xl font-bold text-primary">+{xpEarned}</div>
+                  <div className="text-sm text-muted-foreground">XP Earned</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-4">
+              <Button
+                onClick={() => navigate('/games')}
+                variant="outline"
+                className="flex-1 py-6 rounded-xl"
+              >
+                Back to Games
+              </Button>
+              <Button
+                onClick={() => window.location.reload()}
+                className="flex-1 hero-gradient text-primary-foreground py-6 rounded-xl"
+              >
+                Play Again
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const currentQuestion = questions[currentIndex];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <div className="container mx-auto px-4 pt-24 pb-12">
+        <div className="max-w-2xl mx-auto">
+          {/* Progress Header */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Timer className="w-5 h-5 text-primary" />
+              <span className={`font-bold ${timeLeft < 60 ? 'text-destructive' : 'text-primary'}`}>
+                {formatTime(timeLeft)}
+              </span>
+            </div>
+            <div className="text-muted-foreground">
+              Question {currentIndex + 1} of {questions.length}
+            </div>
+          </div>
+
+          <Progress value={((currentIndex + 1) / questions.length) * 100} className="h-2 mb-8" />
+
+          {/* Question Card */}
+          <div className="bg-card rounded-3xl border border-border shadow-card p-8 mb-6">
+            <h2 className="font-display font-bold text-2xl mb-8">
+              {getLocalizedText(
+                currentQuestion.question,
+                currentQuestion.question_hi,
+                currentQuestion.question_te
+              )}
+            </h2>
+
+            <div className="space-y-4">
+              {currentQuestion.options.map((option, index) => {
+                const isSelected = selectedAnswer === index;
+                const isCorrect = index === currentQuestion.correct_answer;
+                const showCorrect = showResult && isCorrect;
+                const showWrong = showResult && isSelected && !isCorrect;
+
+                return (
+                  <button
+                    key={index}
+                    onClick={() => handleAnswer(index)}
+                    disabled={showResult}
+                    className={`w-full p-4 rounded-2xl text-left transition-all ${
+                      showCorrect
+                        ? 'bg-green-100 border-2 border-green-500 dark:bg-green-900/30'
+                        : showWrong
+                        ? 'bg-red-100 border-2 border-red-500 dark:bg-red-900/30'
+                        : isSelected
+                        ? 'bg-primary/10 border-2 border-primary'
+                        : 'bg-muted hover:bg-primary/5 border-2 border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">{option}</span>
+                      {showCorrect && <CheckCircle className="w-6 h-6 text-green-500" />}
+                      {showWrong && <XCircle className="w-6 h-6 text-red-500" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {showResult && currentQuestion.explanation && (
+              <div className="mt-6 p-4 bg-muted rounded-2xl">
+                <p className="text-sm text-muted-foreground">
+                  <strong>Explanation:</strong>{' '}
+                  {getLocalizedText(
+                    currentQuestion.explanation,
+                    currentQuestion.explanation_hi,
+                    currentQuestion.explanation_te
+                  )}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {showResult && (
+            <Button
+              onClick={handleNext}
+              className="w-full hero-gradient text-primary-foreground py-6 rounded-xl"
+            >
+              {currentIndex < questions.length - 1 ? (
+                <>
+                  Next Question <ArrowRight className="w-5 h-5 ml-2" />
+                </>
+              ) : (
+                <>
+                  See Results <Trophy className="w-5 h-5 ml-2" />
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default QuizPage;

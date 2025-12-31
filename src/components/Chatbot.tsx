@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
-import { MessageCircle, X, Send, Bot, User, Sparkles } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { MessageCircle, X, Send, Bot, User, Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface Message {
   id: string;
@@ -12,9 +15,12 @@ interface Message {
 }
 
 const Chatbot = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
@@ -23,9 +29,18 @@ const Chatbot = () => {
       timestamp: new Date(),
     },
   ]);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -35,27 +50,124 @@ const Chatbot = () => {
     };
 
     setMessages((prev) => [...prev, userMessage]);
+    const userInput = input;
     setInput('');
+    setIsLoading(true);
 
-    // Simulate bot response
-    setTimeout(() => {
-      const botResponses = [
-        "That's a great question! Let me help you understand that concept better.",
-        "I can explain that! Here's a simple way to think about it...",
-        "Great thinking! This topic connects to what you learned earlier.",
-        "Would you like me to show you a fun game that teaches this concept?",
-        "Let's break this down into smaller, easier steps.",
-      ];
+    try {
+      // Prepare messages for API
+      const apiMessages = messages
+        .filter((m) => m.id !== '1') // Skip welcome message
+        .map((m) => ({
+          role: m.isBot ? 'assistant' : 'user',
+          content: m.text,
+        }));
+      apiMessages.push({ role: 'user', content: userInput });
 
-      const botMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: botResponses[Math.floor(Math.random() * botResponses.length)],
-        isBot: true,
-        timestamp: new Date(),
-      };
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ messages: apiMessages, language }),
+        }
+      );
 
-      setMessages((prev) => [...prev, botMessage]);
-    }, 1000);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to get response');
+      }
+
+      // Handle streaming response
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let assistantText = '';
+      const assistantId = (Date.now() + 1).toString();
+
+      // Add empty assistant message
+      setMessages((prev) => [
+        ...prev,
+        { id: assistantId, text: '', isBot: true, timestamp: new Date() },
+      ]);
+
+      if (reader) {
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          
+          // Process line by line
+          let newlineIndex: number;
+          while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
+            const line = buffer.slice(0, newlineIndex);
+            buffer = buffer.slice(newlineIndex + 1);
+
+            if (line.startsWith(':') || line.trim() === '') continue;
+            if (!line.startsWith('data: ')) continue;
+
+            const jsonStr = line.slice(6).trim();
+            if (jsonStr === '[DONE]') break;
+
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const content = parsed.choices?.[0]?.delta?.content;
+              if (content) {
+                assistantText += content;
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId ? { ...m, text: assistantText } : m
+                  )
+                );
+              }
+            } catch {
+              // Incomplete JSON, continue
+            }
+          }
+        }
+      }
+
+      // Save to database if user is logged in
+      if (user) {
+        await supabase.from('chat_messages').insert([
+          { user_id: user.id, message: userInput, is_bot: false },
+          { user_id: user.id, message: assistantText, is_bot: true },
+        ]);
+      }
+    } catch (error) {
+      console.error('Chat error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to get response';
+      
+      if (errorMessage.includes('Rate limit')) {
+        toast({
+          title: 'Too many requests',
+          description: 'Please wait a moment and try again.',
+          variant: 'destructive',
+        });
+      } else if (errorMessage.includes('credits')) {
+        toast({
+          title: 'AI credits exhausted',
+          description: 'Please add credits to continue using the AI tutor.',
+          variant: 'destructive',
+        });
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          text: "I'm having trouble connecting right now. Please try again in a moment! 🔄",
+          isBot: true,
+          timestamp: new Date(),
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -120,10 +232,21 @@ const Chatbot = () => {
                       : 'hero-gradient text-primary-foreground rounded-tr-sm'
                   }`}
                 >
-                  <p className="text-sm leading-relaxed">{message.text}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</p>
                 </div>
               </div>
             ))}
+            {isLoading && messages[messages.length - 1]?.isBot === false && (
+              <div className="flex gap-3">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 hero-gradient">
+                  <Bot className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <div className="bg-muted p-3 rounded-2xl rounded-tl-sm">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
           </div>
 
           {/* Input */}
@@ -140,9 +263,19 @@ const Chatbot = () => {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t('chatbotPlaceholder')}
                 className="flex-1 rounded-xl bg-muted border-0"
+                disabled={isLoading}
               />
-              <Button type="submit" size="icon" className="hero-gradient rounded-xl">
-                <Send className="w-5 h-5" />
+              <Button 
+                type="submit" 
+                size="icon" 
+                className="hero-gradient rounded-xl"
+                disabled={isLoading || !input.trim()}
+              >
+                {isLoading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Send className="w-5 h-5" />
+                )}
               </Button>
             </form>
           </div>
