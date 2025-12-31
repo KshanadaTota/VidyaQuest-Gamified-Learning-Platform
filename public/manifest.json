@@ -1,0 +1,20 @@
+{
+  "name": "VidyaQuest - Gamified Learning Platform",
+  "short_name": "VidyaQuest",
+  "description": "Making STEM education fun and accessible for rural students",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D1117",
+  "theme_color": "#6366F1",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ],
+  "categories": ["education", "games"],
+  "lang": "en",
+  "dir": "ltr"
+}

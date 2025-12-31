@@ -28,12 +28,27 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
+              {/* Public routes - accessible without login */}
               <Route path="/" element={<Index />} />
               <Route path="/signin" element={<SignIn />} />
               <Route path="/signup" element={<SignUp />} />
-              <Route path="/subjects" element={<Subjects />} />
-              <Route path="/games" element={<Games />} />
-              <Route path="/leaderboard" element={<Leaderboard />} />
+              
+              {/* Protected routes - require login */}
+              <Route path="/subjects" element={
+                <ProtectedRoute>
+                  <Subjects />
+                </ProtectedRoute>
+              } />
+              <Route path="/games" element={
+                <ProtectedRoute>
+                  <Games />
+                </ProtectedRoute>
+              } />
+              <Route path="/leaderboard" element={
+                <ProtectedRoute>
+                  <Leaderboard />
+                </ProtectedRoute>
+              } />
               <Route path="/quiz/:quizId" element={
                 <ProtectedRoute>
                   <Quiz />
