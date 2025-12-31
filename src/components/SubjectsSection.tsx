@@ -1,12 +1,55 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+const SUBJECT_UUID_BY_ID: Record<string, string | null> = {
+  math: 'f6c452a6-2cb5-4731-b0e8-b22211da2cd9',
+  science: '167f31b8-a9a1-42d1-9a06-f733365d339c',
+  tech: '43273b25-1685-42f0-a196-0ba26c2bd5e5',
+  engineering: null,
+};
 
 const SubjectsSection = () => {
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [quizzes, setQuizzes] = useState<Array<{ id: string; subject_id: string }>>([]);
 
+  useEffect(() => {
+    const fetchQuizzes = async () => {
+      const { data, error } = await supabase.from('quizzes').select('id, subject_id');
+      if (error) {
+        console.error('Error fetching quizzes:', error);
+        return;
+      }
+      setQuizzes(data ?? []);
+    };
+
+    fetchQuizzes();
+  }, []);
+
+  const handleContinue = (subjectKey: string, unlocked: boolean) => {
+    if (!unlocked) return;
+
+    const subjectId = SUBJECT_UUID_BY_ID[subjectKey] ?? null;
+    const subjectQuiz = subjectId ? quizzes.find((q) => q.subject_id === subjectId) : undefined;
+    const quizToOpen = subjectQuiz ?? quizzes[0];
+
+    if (!quizToOpen) {
+      toast({
+        title: 'No quizzes yet',
+        description: 'Please add quizzes for this subject first.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    navigate(`/quiz/${quizToOpen.id}`);
+  };
   const subjects = [
     {
       id: 'math',
@@ -123,6 +166,7 @@ const SubjectsSection = () => {
                 <Button
                   className={`w-full ${subject.gradient} text-white hover:opacity-90 rounded-xl group`}
                   disabled={!subject.unlocked}
+                  onClick={() => handleContinue(subject.id, subject.unlocked)}
                 >
                   Continue Learning
                   <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />

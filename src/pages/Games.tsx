@@ -1,14 +1,56 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Gamepad2, Puzzle, Brain, Zap, Trophy, Clock, Users, Star, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Chatbot from '@/components/Chatbot';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+const SUBJECT_ID_BY_LABEL: Record<string, string | null> = {
+  Mathematics: 'f6c452a6-2cb5-4731-b0e8-b22211da2cd9',
+  Science: '167f31b8-a9a1-42d1-9a06-f733365d339c',
+  Technology: '43273b25-1685-42f0-a196-0ba26c2bd5e5',
+  'All Subjects': null,
+};
 
 const Games = () => {
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [quizzes, setQuizzes] = useState<Array<{ id: string; subject_id: string }>>([]);
 
+  useEffect(() => {
+    const fetchQuizzes = async () => {
+      const { data, error } = await supabase.from('quizzes').select('id, subject_id');
+      if (error) {
+        console.error('Error fetching quizzes:', error);
+        return;
+      }
+      setQuizzes(data ?? []);
+    };
+
+    fetchQuizzes();
+  }, []);
+
+  const handlePlayNow = (gameSubject: string) => {
+    const subjectId = SUBJECT_ID_BY_LABEL[gameSubject] ?? null;
+    const subjectQuiz = subjectId ? quizzes.find((q) => q.subject_id === subjectId) : undefined;
+    const quizToOpen = subjectQuiz ?? quizzes[0];
+
+    if (!quizToOpen) {
+      toast({
+        title: 'No quizzes yet',
+        description: 'Please add quizzes for this subject first.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    navigate(`/quiz/${quizToOpen.id}`);
+  };
   const games = [
     {
       id: 'math-quest',
@@ -163,7 +205,10 @@ const Games = () => {
                     <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">{game.difficulty}</span>
                   </div>
 
-                  <Button className={`w-full ${game.gradient} text-white hover:opacity-90 rounded-xl py-5 group`}>
+                  <Button
+                    className={`w-full ${game.gradient} text-white hover:opacity-90 rounded-xl py-5 group`}
+                    onClick={() => handlePlayNow(game.subject)}
+                  >
                     <Play className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
                     Play Now
                   </Button>
