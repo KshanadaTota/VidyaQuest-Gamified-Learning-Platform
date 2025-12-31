@@ -1,106 +1,113 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Gamepad2, Puzzle, Brain, Zap, Trophy, Clock, Users, Star, Play } from 'lucide-react';
+import { Gamepad2, Brain, Zap, Trophy, Clock, Star, Play, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Chatbot from '@/components/Chatbot';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
 
-const SUBJECT_ID_BY_LABEL: Record<string, string | null> = {
-  Mathematics: 'f6c452a6-2cb5-4731-b0e8-b22211da2cd9',
-  Science: '167f31b8-a9a1-42d1-9a06-f733365d339c',
-  Technology: '43273b25-1685-42f0-a196-0ba26c2bd5e5',
-  'All Subjects': null,
-};
+interface Quiz {
+  id: string;
+  title: string;
+  title_hi: string | null;
+  title_te: string | null;
+  description: string | null;
+  difficulty: string | null;
+  xp_reward: number | null;
+  time_limit_seconds: number | null;
+  subject_id: string | null;
+  subject_name: string | null;
+  subject_icon: string | null;
+  subject_color: string | null;
+  question_count: number;
+}
 
 const Games = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [quizzes, setQuizzes] = useState<Array<{ id: string; subject_id: string }>>([]);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
+  const [subjects, setSubjects] = useState<Array<{ id: string; name: string }>>([]);
 
   useEffect(() => {
-    const fetchQuizzes = async () => {
-      const { data, error } = await supabase.from('quizzes').select('id, subject_id');
-      if (error) {
-        console.error('Error fetching quizzes:', error);
-        return;
+    const fetchData = async () => {
+      // Fetch subjects
+      const { data: subjectsData } = await supabase
+        .from('subjects')
+        .select('id, name');
+      
+      if (subjectsData) {
+        setSubjects(subjectsData);
       }
-      setQuizzes(data ?? []);
+
+      // Fetch quizzes with subject info
+      const { data: quizzesData } = await supabase
+        .from('quizzes')
+        .select(`
+          id, title, title_hi, title_te, description, difficulty, xp_reward, time_limit_seconds, subject_id,
+          subjects!inner(name, icon, color)
+        `);
+
+      if (quizzesData) {
+        const quizzesWithCounts = await Promise.all(
+          quizzesData.map(async (quiz: any) => {
+            const { count } = await supabase
+              .from('quiz_questions')
+              .select('*', { count: 'exact', head: true })
+              .eq('quiz_id', quiz.id);
+            return {
+              ...quiz,
+              subject_name: quiz.subjects?.name,
+              subject_icon: quiz.subjects?.icon,
+              subject_color: quiz.subjects?.color,
+              question_count: count || 0,
+            };
+          })
+        );
+        setQuizzes(quizzesWithCounts);
+      }
+      setLoading(false);
     };
 
-    fetchQuizzes();
+    fetchData();
   }, []);
 
-  const handlePlayNow = (gameSubject: string) => {
-    const subjectId = SUBJECT_ID_BY_LABEL[gameSubject] ?? null;
-    const subjectQuiz = subjectId ? quizzes.find((q) => q.subject_id === subjectId) : undefined;
-    const quizToOpen = subjectQuiz ?? quizzes[0];
+  const filteredQuizzes = selectedSubject
+    ? quizzes.filter((q) => q.subject_id === selectedSubject)
+    : quizzes;
 
-    if (!quizToOpen) {
-      toast({
-        title: 'No quizzes yet',
-        description: 'Please add quizzes for this subject first.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    navigate(`/quiz/${quizToOpen.id}`);
+  const getLocalizedTitle = (quiz: Quiz) => {
+    if (language === 'hi') return quiz.title_hi || quiz.title;
+    if (language === 'te') return quiz.title_te || quiz.title;
+    return quiz.title;
   };
-  const games = [
-    {
-      id: 'math-quest',
-      title: 'Math Quest',
-      description: 'Solve math puzzles to unlock treasures and defeat monsters!',
-      icon: Puzzle,
-      gradient: 'hero-gradient',
-      xpReward: 50,
-      duration: '5-10 min',
-      players: '1.2K playing',
-      difficulty: 'Easy',
-      subject: 'Mathematics',
-    },
-    {
-      id: 'science-lab',
-      title: 'Science Lab',
-      description: 'Conduct virtual experiments and discover scientific wonders!',
-      icon: Brain,
-      gradient: 'orange-gradient',
-      xpReward: 75,
-      duration: '10-15 min',
-      players: '856 playing',
-      difficulty: 'Medium',
-      subject: 'Science',
-    },
-    {
-      id: 'code-runner',
-      title: 'Code Runner',
-      description: 'Learn coding by guiding a robot through challenges!',
-      icon: Zap,
-      gradient: 'bg-accent',
-      xpReward: 100,
-      duration: '15-20 min',
-      players: '623 playing',
-      difficulty: 'Medium',
-      subject: 'Technology',
-    },
-    {
-      id: 'quiz-battle',
-      title: 'Quiz Battle',
-      description: 'Challenge friends in real-time STEM quiz battles!',
-      icon: Trophy,
-      gradient: 'fun-gradient',
-      xpReward: 60,
-      duration: '5 min',
-      players: '2.1K playing',
-      difficulty: 'All Levels',
-      subject: 'All Subjects',
-    },
-  ];
+
+  const getDifficultyColor = (difficulty: string | null) => {
+    switch (difficulty?.toLowerCase()) {
+      case 'easy': return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400';
+      case 'medium': return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400';
+      case 'hard': return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
+      default: return 'bg-muted text-muted-foreground';
+    }
+  };
+
+  const getGradient = (color: string | null) => {
+    switch (color?.toLowerCase()) {
+      case 'blue': return 'hero-gradient';
+      case 'green': return 'bg-accent';
+      case 'orange': return 'orange-gradient';
+      default: return 'fun-gradient';
+    }
+  };
+
+  const formatTime = (seconds: number | null) => {
+    if (!seconds) return '5 min';
+    const minutes = Math.floor(seconds / 60);
+    return `${minutes} min`;
+  };
 
   const dailyChallenges = [
     { title: 'Solve 10 Math Problems', xp: 30, progress: 7, total: 10 },
@@ -161,61 +168,103 @@ const Games = () => {
             </div>
           </div>
 
-          {/* Games Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {games.map((game) => (
-              <div
-                key={game.id}
-                className="group bg-card rounded-3xl border border-border shadow-card overflow-hidden hover:shadow-glow transition-all duration-300 hover:-translate-y-1"
+          {/* Subject Filter */}
+          <div className="flex flex-wrap gap-2 mb-8">
+            <Button
+              variant={selectedSubject === null ? 'default' : 'outline'}
+              className="rounded-full"
+              onClick={() => setSelectedSubject(null)}
+            >
+              All Subjects
+            </Button>
+            {subjects.map((subject) => (
+              <Button
+                key={subject.id}
+                variant={selectedSubject === subject.id ? 'default' : 'outline'}
+                className="rounded-full"
+                onClick={() => setSelectedSubject(subject.id)}
               >
-                <div className={`${game.gradient} p-6 relative`}>
-                  {/* Decorative elements */}
-                  <div className="absolute top-4 right-4 w-20 h-20 bg-white/10 rounded-full blur-xl" />
-                  
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-16 h-16 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
-                        <game.icon className="w-8 h-8 text-white" />
-                      </div>
-                      <div className="bg-white/20 backdrop-blur px-4 py-2 rounded-full flex items-center gap-2">
-                        <Star className="w-4 h-4 text-yellow-300 fill-yellow-300" />
-                        <span className="text-white font-bold">+{game.xpReward} XP</span>
-                      </div>
-                    </div>
-
-                    <h3 className="font-display font-bold text-2xl text-white mb-2">{game.title}</h3>
-                    <p className="text-white/80 text-sm">{game.description}</p>
-                  </div>
-                </div>
-
-                <div className="p-6">
-                  <div className="flex flex-wrap gap-3 mb-4">
-                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Clock className="w-4 h-4" />
-                      {game.duration}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Users className="w-4 h-4" />
-                      {game.players}
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 mb-4">
-                    <span className="px-3 py-1 bg-muted rounded-full text-sm">{game.subject}</span>
-                    <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">{game.difficulty}</span>
-                  </div>
-
-                  <Button
-                    className={`w-full ${game.gradient} text-white hover:opacity-90 rounded-xl py-5 group`}
-                    onClick={() => handlePlayNow(game.subject)}
-                  >
-                    <Play className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-                    Play Now
-                  </Button>
-                </div>
-              </div>
+                {subject.name}
+              </Button>
             ))}
           </div>
+
+          {/* Games Grid */}
+          {loading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            </div>
+          ) : filteredQuizzes.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                <Gamepad2 className="w-10 h-10 text-muted-foreground" />
+              </div>
+              <h3 className="font-display font-bold text-xl mb-2">No Quizzes Available</h3>
+              <p className="text-muted-foreground">Check back later for new quizzes!</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {filteredQuizzes.map((quiz) => (
+                <div
+                  key={quiz.id}
+                  className="group bg-card rounded-3xl border border-border shadow-card overflow-hidden hover:shadow-glow transition-all duration-300 hover:-translate-y-1"
+                >
+                  <div className={`${getGradient(quiz.subject_color)} p-6 relative`}>
+                    <div className="absolute top-4 right-4 w-20 h-20 bg-white/10 rounded-full blur-xl" />
+                    
+                    <div className="relative z-10">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="w-16 h-16 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
+                          <Brain className="w-8 h-8 text-white" />
+                        </div>
+                        <div className="bg-white/20 backdrop-blur px-4 py-2 rounded-full flex items-center gap-2">
+                          <Star className="w-4 h-4 text-yellow-300 fill-yellow-300" />
+                          <span className="text-white font-bold">+{quiz.xp_reward || 50} XP</span>
+                        </div>
+                      </div>
+
+                      <h3 className="font-display font-bold text-2xl text-white mb-2">
+                        {getLocalizedTitle(quiz)}
+                      </h3>
+                      <p className="text-white/80 text-sm line-clamp-2">
+                        {quiz.description || 'Test your knowledge with this quiz!'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-6">
+                    <div className="flex flex-wrap gap-3 mb-4">
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Clock className="w-4 h-4" />
+                        {formatTime(quiz.time_limit_seconds)}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <BookOpen className="w-4 h-4" />
+                        {quiz.question_count} questions
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 mb-4">
+                      <span className="px-3 py-1 bg-muted rounded-full text-sm">{quiz.subject_name}</span>
+                      {quiz.difficulty && (
+                        <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize ${getDifficultyColor(quiz.difficulty)}`}>
+                          {quiz.difficulty}
+                        </span>
+                      )}
+                    </div>
+
+                    <Button
+                      className={`w-full ${getGradient(quiz.subject_color)} text-white hover:opacity-90 rounded-xl py-5 group`}
+                      onClick={() => navigate(`/quiz/${quiz.id}`)}
+                    >
+                      <Play className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
+                      Play Now
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </main>
 
