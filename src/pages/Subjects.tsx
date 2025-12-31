@@ -1,17 +1,35 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, BookOpen, Clock, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Chatbot from '@/components/Chatbot';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
+
+interface Quiz {
+  id: string;
+  title: string;
+  subject_id: string;
+}
 
 const Subjects = () => {
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+
+  useEffect(() => {
+    const fetchQuizzes = async () => {
+      const { data } = await supabase.from('quizzes').select('id, title, subject_id');
+      if (data) setQuizzes(data);
+    };
+    fetchQuizzes();
+  }, []);
 
   const subjects = [
     {
-      id: 'math',
+      id: 'f6c452a6-2cb5-4731-b0e8-b22211da2cd9',
       icon: Calculator,
       title: t('mathematics'),
       description: 'Algebra, Geometry, Arithmetic & more',
@@ -25,7 +43,7 @@ const Subjects = () => {
       topics: ['Numbers', 'Algebra', 'Geometry', 'Statistics'],
     },
     {
-      id: 'science',
+      id: '167f31b8-a9a1-42d1-9a06-f733365d339c',
       icon: Atom,
       title: t('science'),
       description: 'Physics, Chemistry, Biology fundamentals',
@@ -39,7 +57,7 @@ const Subjects = () => {
       topics: ['Physics', 'Chemistry', 'Biology', 'Environment'],
     },
     {
-      id: 'tech',
+      id: '43273b25-1685-42f0-a196-0ba26c2bd5e5',
       icon: Laptop,
       title: t('technology'),
       description: 'Computer basics, Coding & Digital literacy',
@@ -67,6 +85,21 @@ const Subjects = () => {
       topics: ['Machines', 'Circuits', 'Robotics', 'Design'],
     },
   ];
+
+  const handleStartLearning = (subjectId: string, unlocked: boolean) => {
+    if (!unlocked) return;
+    
+    // Find a quiz for this subject
+    const subjectQuiz = quizzes.find(q => q.subject_id === subjectId);
+    if (subjectQuiz) {
+      navigate(`/quiz/${subjectQuiz.id}`);
+    } else {
+      // If no quiz for this subject, go to first available quiz
+      if (quizzes.length > 0) {
+        navigate(`/quiz/${quizzes[0].id}`);
+      }
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -194,6 +227,7 @@ const Subjects = () => {
                     <Button
                       className={`w-full ${subject.gradient} text-white hover:opacity-90 rounded-xl py-6 group`}
                       disabled={!subject.unlocked}
+                      onClick={() => handleStartLearning(subject.id, subject.unlocked)}
                     >
                       {subject.progress > 0 ? 'Continue Learning' : 'Start Learning'}
                       <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
