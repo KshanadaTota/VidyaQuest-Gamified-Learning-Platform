@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Gamepad2, Globe, User } from 'lucide-react';
+import { Menu, X, Gamepad2, Globe, User, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { language, setLanguage, t, languageNames } = useLanguage();
+  const { user, signOut } = useAuth();
   const location = useLocation();
 
   const navLinks = [
@@ -74,16 +77,42 @@ const Navbar = () => {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Link to="/signin">
-              <Button variant="ghost" size="sm">
-                {t('signIn')}
-              </Button>
-            </Link>
-            <Link to="/signup">
-              <Button size="sm" className="hero-gradient text-primary-foreground hover:opacity-90">
-                {t('signUp')}
-              </Button>
-            </Link>
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <User className="w-4 h-4" />
+                    {user.email?.split('@')[0]}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link to="/profile" className="cursor-pointer">
+                      <User className="w-4 h-4 mr-2" />
+                      Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={signOut} className="cursor-pointer text-destructive">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Link to="/signin">
+                  <Button variant="ghost" size="sm">
+                    {t('signIn')}
+                  </Button>
+                </Link>
+                <Link to="/signup">
+                  <Button size="sm" className="hero-gradient text-primary-foreground hover:opacity-90">
+                    {t('signUp')}
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -134,18 +163,37 @@ const Navbar = () => {
               ))}
             </div>
 
-            <div className="flex gap-2 mt-2 px-4">
-              <Link to="/signin" className="flex-1" onClick={() => setIsOpen(false)}>
-                <Button variant="outline" className="w-full">
-                  {t('signIn')}
+            {user ? (
+              <div className="flex flex-col gap-2 mt-2 px-4">
+                <Link to="/profile" onClick={() => setIsOpen(false)}>
+                  <Button variant="outline" className="w-full gap-2">
+                    <User className="w-4 h-4" />
+                    Profile
+                  </Button>
+                </Link>
+                <Button 
+                  variant="destructive" 
+                  className="w-full gap-2"
+                  onClick={() => { signOut(); setIsOpen(false); }}
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign Out
                 </Button>
-              </Link>
-              <Link to="/signup" className="flex-1" onClick={() => setIsOpen(false)}>
-                <Button className="w-full hero-gradient text-primary-foreground">
-                  {t('signUp')}
-                </Button>
-              </Link>
-            </div>
+              </div>
+            ) : (
+              <div className="flex gap-2 mt-2 px-4">
+                <Link to="/signin" className="flex-1" onClick={() => setIsOpen(false)}>
+                  <Button variant="outline" className="w-full">
+                    {t('signIn')}
+                  </Button>
+                </Link>
+                <Link to="/signup" className="flex-1" onClick={() => setIsOpen(false)}>
+                  <Button className="w-full hero-gradient text-primary-foreground">
+                    {t('signUp')}
+                  </Button>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}
