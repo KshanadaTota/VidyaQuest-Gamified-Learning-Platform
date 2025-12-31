@@ -1,0 +1,139 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+const SubjectsSection = () => {
+  const { t } = useLanguage();
+
+  const subjects = [
+    {
+      id: 'math',
+      icon: Calculator,
+      title: t('mathematics'),
+      gradient: 'hero-gradient',
+      lessons: 45,
+      xp: 1200,
+      level: 5,
+      progress: 65,
+      unlocked: true,
+    },
+    {
+      id: 'science',
+      icon: Atom,
+      title: t('science'),
+      gradient: 'orange-gradient',
+      lessons: 52,
+      xp: 980,
+      level: 4,
+      progress: 42,
+      unlocked: true,
+    },
+    {
+      id: 'tech',
+      icon: Laptop,
+      title: t('technology'),
+      gradient: 'bg-accent',
+      lessons: 38,
+      xp: 650,
+      level: 3,
+      progress: 28,
+      unlocked: true,
+    },
+    {
+      id: 'engineering',
+      icon: Wrench,
+      title: t('engineering'),
+      gradient: 'fun-gradient',
+      lessons: 42,
+      xp: 0,
+      level: 1,
+      progress: 0,
+      unlocked: false,
+    },
+  ];
+
+  return (
+    <section className="py-20 bg-background">
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-16">
+          <h2 className="font-display font-bold text-4xl md:text-5xl mb-4">
+            {t('subjectsTitle')}
+          </h2>
+          <div className="w-24 h-1 hero-gradient mx-auto rounded-full" />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {subjects.map((subject) => (
+            <div
+              key={subject.id}
+              className={`relative group bg-card rounded-3xl border border-border shadow-card overflow-hidden transition-all duration-300 ${
+                subject.unlocked ? 'hover:shadow-glow hover:-translate-y-2' : 'opacity-75'
+              }`}
+            >
+              {!subject.unlocked && (
+                <div className="absolute inset-0 bg-background/50 backdrop-blur-sm z-10 flex items-center justify-center">
+                  <div className="text-center">
+                    <Lock className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Complete Science to unlock</p>
+                  </div>
+                </div>
+              )}
+
+              <div className={`${subject.gradient} p-6`}>
+                <div className="flex items-center justify-between">
+                  <div className="w-14 h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
+                    <subject.icon className="w-7 h-7 text-white" />
+                  </div>
+                  <div className="flex items-center gap-1 bg-white/20 backdrop-blur px-3 py-1 rounded-full">
+                    <Star className="w-4 h-4 text-yellow-300 fill-yellow-300" />
+                    <span className="text-white text-sm font-medium">{subject.level}</span>
+                  </div>
+                </div>
+                <h3 className="font-display font-bold text-2xl text-white mt-4">{subject.title}</h3>
+                <p className="text-white/80 text-sm">{subject.lessons} Lessons</p>
+              </div>
+
+              <div className="p-6">
+                {/* Progress bar */}
+                <div className="mb-4">
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-muted-foreground">Progress</span>
+                    <span className="font-medium">{subject.progress}%</span>
+                  </div>
+                  <div className="h-2 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className={`h-full ${subject.gradient} rounded-full transition-all duration-500`}
+                      style={{ width: `${subject.progress}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* XP */}
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <span className="text-primary font-bold text-sm">XP</span>
+                    </div>
+                    <span className="font-display font-bold">{subject.xp.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                <Button
+                  className={`w-full ${subject.gradient} text-white hover:opacity-90 rounded-xl group`}
+                  disabled={!subject.unlocked}
+                >
+                  Continue Learning
+                  <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default SubjectsSection;
