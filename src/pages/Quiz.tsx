@@ -269,6 +269,21 @@ const QuizPage = () => {
 
   const currentQuestion = questions[currentIndex];
 
+  if (!currentQuestion) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 pt-24 pb-12 text-center">
+          <h1 className="font-display font-bold text-2xl mb-4">No questions found</h1>
+          <p className="text-muted-foreground mb-6">This quiz doesn't have any questions yet.</p>
+          <Button onClick={() => navigate('/games')} variant="outline">
+            Back to Games
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
