@@ -17,6 +17,8 @@ import Quiz from "./pages/Quiz";
 import Profile from "./pages/Profile";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import About from "./pages/About";
+import Contact from "./pages/Contact";
+import HelpCenter from "./pages/HelpCenter";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -68,6 +70,8 @@ const App = () => (
               } />
               <Route path="/teacher" element={<TeacherDashboard />} />
               <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/help" element={<HelpCenter />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

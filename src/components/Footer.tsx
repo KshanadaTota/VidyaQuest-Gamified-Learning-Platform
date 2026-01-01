@@ -69,14 +69,14 @@ const Footer = () => {
             <h4 className="font-display font-bold text-lg mb-6">Support</h4>
             <ul className="space-y-4">
               <li>
-                <a href="#" className="text-background/70 hover:text-primary transition-colors">
+                <Link to="/help" className="text-background/70 hover:text-primary transition-colors">
                   Help Center
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="text-background/70 hover:text-primary transition-colors">
+                <Link to="/contact" className="text-background/70 hover:text-primary transition-colors">
                   {t('contactUs')}
-                </a>
+                </Link>
               </li>
               <li>
                 <a href="#" className="text-background/70 hover:text-primary transition-colors">

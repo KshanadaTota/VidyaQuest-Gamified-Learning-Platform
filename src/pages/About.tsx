@@ -1,11 +1,11 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { Button } from '@/components/ui/button';
 import { Gamepad2, Target, Users, BookOpen, Trophy, Sparkles } from 'lucide-react';
-import { useLanguage } from '@/contexts/LanguageContext';
 
 const About = () => {
-  const { t } = useLanguage();
 
   const values = [
     {
@@ -96,17 +96,22 @@ const About = () => {
             ))}
           </div>
 
-          {/* Contact CTA */}
-          <div className="mt-12 text-center bg-primary/5 rounded-2xl p-8">
-            <h3 className="font-display text-xl font-bold text-foreground mb-2">
-              Want to Learn More?
+          {/* CTA Section */}
+          <div className="mt-12 text-center bg-primary/5 rounded-2xl p-8 border border-primary/20">
+            <h3 className="font-display text-xl font-bold text-foreground mb-3">
+              Have Questions?
             </h3>
-            <p className="text-muted-foreground mb-4">
-              Get in touch with us at <span className="text-primary font-medium">contact@vidyaquest.edu</span>
+            <p className="text-muted-foreground mb-6">
+              Check our Help Center for FAQs or reach out to our support team.
             </p>
-            <p className="text-sm text-muted-foreground">
-              A project by the Government of Odisha, Electronics & IT Department
-            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button asChild variant="outline">
+                <Link to="/help">Visit Help Center</Link>
+              </Button>
+              <Button asChild>
+                <Link to="/contact">Contact Us</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>
