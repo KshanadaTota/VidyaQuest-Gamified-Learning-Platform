@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Gamepad2, Globe, User, LogOut } from 'lucide-react';
+import { Menu, X, Gamepad2, Globe, User, LogOut, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -92,6 +92,12 @@ const Navbar = () => {
                       Profile
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/dashboard" className="cursor-pointer">
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Dashboard
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={signOut} className="cursor-pointer text-destructive">
                     <LogOut className="w-4 h-4 mr-2" />
@@ -169,6 +175,12 @@ const Navbar = () => {
                   <Button variant="outline" className="w-full gap-2">
                     <User className="w-4 h-4" />
                     Profile
+                  </Button>
+                </Link>
+                <Link to="/dashboard" onClick={() => setIsOpen(false)}>
+                  <Button variant="outline" className="w-full gap-2">
+                    <BarChart3 className="w-4 h-4" />
+                    Dashboard
                   </Button>
                 </Link>
                 <Button 
