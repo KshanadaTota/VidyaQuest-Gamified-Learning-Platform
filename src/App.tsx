@@ -10,6 +10,7 @@ import Index from "./pages/Index";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import Subjects from "./pages/Subjects";
+import SubjectQuizzes from "./pages/SubjectQuizzes";
 import Games from "./pages/Games";
 import Leaderboard from "./pages/Leaderboard";
 import Quiz from "./pages/Quiz";
@@ -37,6 +38,11 @@ const App = () => (
               <Route path="/subjects" element={
                 <ProtectedRoute>
                   <Subjects />
+                </ProtectedRoute>
+              } />
+              <Route path="/subjects/:subjectId/quizzes" element={
+                <ProtectedRoute>
+                  <SubjectQuizzes />
                 </ProtectedRoute>
               } />
               <Route path="/games" element={

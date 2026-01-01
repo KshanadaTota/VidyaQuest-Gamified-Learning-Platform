@@ -89,16 +89,8 @@ const Subjects = () => {
   const handleStartLearning = (subjectId: string, unlocked: boolean) => {
     if (!unlocked) return;
     
-    // Find a quiz for this subject
-    const subjectQuiz = quizzes.find(q => q.subject_id === subjectId);
-    if (subjectQuiz) {
-      navigate(`/quiz/${subjectQuiz.id}`);
-    } else {
-      // If no quiz for this subject, go to first available quiz
-      if (quizzes.length > 0) {
-        navigate(`/quiz/${quizzes[0].id}`);
-      }
-    }
+    // Navigate to the quiz list page for this subject
+    navigate(`/subjects/${subjectId}/quizzes`);
   };
 
   return (
