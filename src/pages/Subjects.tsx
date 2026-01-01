@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, BookOpen, Clock, Trophy, Globe, Languages } from 'lucide-react';
+import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, BookOpen, Clock, Trophy, Globe, Languages, BookText, Palette, Dumbbell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -111,6 +111,48 @@ const Subjects = () => {
       progress: 50,
       unlocked: true,
       topics: ['Grammar', 'Reading', 'Writing', 'Vocabulary'],
+    },
+    {
+      id: '79f3f579-bff4-4491-a01a-2938f258de92',
+      icon: BookText,
+      title: t('hindi'),
+      description: 'Hindi language, literature & grammar',
+      gradient: 'bg-gradient-to-br from-amber-500 to-orange-600',
+      lessons: 50,
+      duration: '14 hours',
+      xp: 780,
+      level: 4,
+      progress: 40,
+      unlocked: true,
+      topics: ['Grammar', 'Poetry', 'Literature', 'Writing'],
+    },
+    {
+      id: '04f279bb-37a0-4e90-bf6e-82f83f137a72',
+      icon: Palette,
+      title: t('arts'),
+      description: 'Drawing, painting, music & crafts',
+      gradient: 'bg-gradient-to-br from-purple-500 to-violet-600',
+      lessons: 35,
+      duration: '10 hours',
+      xp: 500,
+      level: 2,
+      progress: 20,
+      unlocked: true,
+      topics: ['Drawing', 'Painting', 'Music', 'Crafts'],
+    },
+    {
+      id: '6f1aff2f-f2c1-4ed0-a5ce-e95f3a43966c',
+      icon: Dumbbell,
+      title: t('physicalEducation'),
+      description: 'Sports, fitness & health',
+      gradient: 'bg-gradient-to-br from-blue-500 to-cyan-600',
+      lessons: 30,
+      duration: '8 hours',
+      xp: 450,
+      level: 2,
+      progress: 25,
+      unlocked: true,
+      topics: ['Sports', 'Fitness', 'Health', 'Yoga'],
     },
   ];
 

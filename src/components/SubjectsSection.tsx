@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, Globe, Languages } from 'lucide-react';
+import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, Globe, Languages, BookText, Palette, Dumbbell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,6 +13,9 @@ const SUBJECT_UUID_BY_ID: Record<string, string | null> = {
   engineering: '27327b8f-0d58-40b9-8d14-d913eb6067c4',
   social: 'cd5a92da-3827-4016-bd95-3131f32e393b',
   english: 'b0f57071-1c82-4f30-bde7-5d090468274c',
+  hindi: '79f3f579-bff4-4491-a01a-2938f258de92',
+  arts: '04f279bb-37a0-4e90-bf6e-82f83f137a72',
+  physicalEducation: '6f1aff2f-f2c1-4ed0-a5ce-e95f3a43966c',
 };
 
 const SubjectsSection = () => {
@@ -117,6 +120,39 @@ const SubjectsSection = () => {
       xp: 850,
       level: 4,
       progress: 50,
+      unlocked: true,
+    },
+    {
+      id: 'hindi',
+      icon: BookText,
+      title: t('hindi'),
+      gradient: 'bg-gradient-to-br from-amber-500 to-orange-600',
+      lessons: 50,
+      xp: 780,
+      level: 4,
+      progress: 40,
+      unlocked: true,
+    },
+    {
+      id: 'arts',
+      icon: Palette,
+      title: t('arts'),
+      gradient: 'bg-gradient-to-br from-purple-500 to-violet-600',
+      lessons: 35,
+      xp: 500,
+      level: 2,
+      progress: 20,
+      unlocked: true,
+    },
+    {
+      id: 'physicalEducation',
+      icon: Dumbbell,
+      title: t('physicalEducation'),
+      gradient: 'bg-gradient-to-br from-blue-500 to-cyan-600',
+      lessons: 30,
+      xp: 450,
+      level: 2,
+      progress: 25,
       unlocked: true,
     },
   ];
