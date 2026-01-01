@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Trophy, Zap, Flame, Award, BookOpen, Settings, LogOut, Loader2 } from 'lucide-react';
+import { User, Trophy, Zap, Flame, Award, BookOpen, Edit2, LogOut, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface ProfileData {
   full_name: string | null;
@@ -31,6 +36,13 @@ const Profile = () => {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [quizStats, setQuizStats] = useState<QuizStats>({ total_quizzes: 0, avg_score: 0, total_xp_earned: 0 });
   const [loading, setLoading] = useState(true);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    full_name: '',
+    grade: '',
+    school_name: '',
+  });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -92,6 +104,43 @@ const Profile = () => {
     navigate('/');
   };
 
+  const openEditDialog = () => {
+    setEditForm({
+      full_name: profile?.full_name || '',
+      grade: profile?.grade?.toString() || '',
+      school_name: profile?.school_name || '',
+    });
+    setEditDialogOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!user) return;
+    setSaving(true);
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        full_name: editForm.full_name || null,
+        grade: editForm.grade ? parseInt(editForm.grade) : null,
+        school_name: editForm.school_name || null,
+      })
+      .eq('user_id', user.id);
+
+    if (error) {
+      toast.error('Failed to update profile');
+    } else {
+      setProfile((prev) => prev ? {
+        ...prev,
+        full_name: editForm.full_name || null,
+        grade: editForm.grade ? parseInt(editForm.grade) : null,
+        school_name: editForm.school_name || null,
+      } : null);
+      toast.success('Profile updated!');
+      setEditDialogOpen(false);
+    }
+    setSaving(false);
+  };
+
   const xpForNextLevel = profile ? profile.current_level * 500 : 500;
   const xpProgress = profile ? (profile.total_xp % 500) / 5 : 0;
 
@@ -126,10 +175,66 @@ const Profile = () => {
                   </p>
                 </div>
                 <div className="flex gap-3">
-                  <Button variant="outline" className="rounded-xl">
-                    <Settings className="w-5 h-5 mr-2" />
-                    Settings
-                  </Button>
+                  <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" className="rounded-xl" onClick={openEditDialog}>
+                        <Edit2 className="w-5 h-5 mr-2" />
+                        Edit Profile
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                      <DialogHeader>
+                        <DialogTitle>Edit Profile</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="full_name">Full Name</Label>
+                          <Input
+                            id="full_name"
+                            value={editForm.full_name}
+                            onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                            placeholder="Enter your full name"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="grade">Grade</Label>
+                          <Select
+                            value={editForm.grade}
+                            onValueChange={(value) => setEditForm({ ...editForm, grade: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select your grade" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
+                                <SelectItem key={g} value={g.toString()}>
+                                  Grade {g}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="school_name">School Name</Label>
+                          <Input
+                            id="school_name"
+                            value={editForm.school_name}
+                            onChange={(e) => setEditForm({ ...editForm, school_name: e.target.value })}
+                            placeholder="Enter your school name"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-3">
+                        <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button onClick={handleSaveProfile} disabled={saving}>
+                          {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                          Save Changes
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                   <Button
                     variant="outline"
                     className="rounded-xl text-destructive hover:text-destructive"
