@@ -10,9 +10,9 @@ const SUBJECT_UUID_BY_ID: Record<string, string | null> = {
   math: 'f6c452a6-2cb5-4731-b0e8-b22211da2cd9',
   science: '167f31b8-a9a1-42d1-9a06-f733365d339c',
   tech: '43273b25-1685-42f0-a196-0ba26c2bd5e5',
-  engineering: null,
-  social: null,
-  english: null,
+  engineering: '27327b8f-0d58-40b9-8d14-d913eb6067c4',
+  social: 'cd5a92da-3827-4016-bd95-3131f32e393b',
+  english: 'b0f57071-1c82-4f30-bde7-5d090468274c',
 };
 
 const SubjectsSection = () => {
