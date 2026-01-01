@@ -15,6 +15,11 @@ interface Question {
   question_hi: string | null;
   question_te: string | null;
   options: string[];
+  order_index: number;
+}
+
+interface AnswerResult {
+  is_correct: boolean;
   correct_answer: number;
   explanation: string | null;
   explanation_hi: string | null;
@@ -42,10 +47,12 @@ const QuizPage = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [showResult, setShowResult] = useState(false);
+  const [answerResult, setAnswerResult] = useState<AnswerResult | null>(null);
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [checkingAnswer, setCheckingAnswer] = useState(false);
   const [startTime] = useState(Date.now());
 
   useEffect(() => {
@@ -69,8 +76,9 @@ const QuizPage = () => {
         return;
       }
 
+      // Fetch from the secure view that excludes correct_answer
       const { data: questionsData, error: questionsError } = await supabase
-        .from('quiz_questions')
+        .from('quiz_questions_student')
         .select('*')
         .eq('quiz_id', quizId)
         .order('order_index');
@@ -107,18 +115,37 @@ const QuizPage = () => {
     }
   }, [timeLeft, isComplete]);
 
-  const getLocalizedText = (en: string, hi: string | null, te: string | null) => {
+  const getLocalizedText = (en: string | null, hi: string | null, te: string | null) => {
+    if (!en) return '';
     if (language === 'hi' && hi) return hi;
     if (language === 'te' && te) return te;
     return en;
   };
 
-  const handleAnswer = (index: number) => {
-    if (showResult) return;
+  const handleAnswer = async (index: number) => {
+    if (showResult || checkingAnswer) return;
+    
     setSelectedAnswer(index);
-    setShowResult(true);
+    setCheckingAnswer(true);
+    
+    // Use server-side function to check the answer securely
+    const { data, error } = await supabase.rpc('check_quiz_answer', {
+      _question_id: questions[currentIndex].id,
+      _selected_answer: index
+    });
 
-    if (index === questions[currentIndex].correct_answer) {
+    if (error) {
+      console.error('Error checking answer:', error);
+      setCheckingAnswer(false);
+      return;
+    }
+
+    const result = data as unknown as AnswerResult;
+    setAnswerResult(result);
+    setShowResult(true);
+    setCheckingAnswer(false);
+
+    if (result.is_correct) {
       setScore(prev => prev + 1);
     }
   };
@@ -128,6 +155,7 @@ const QuizPage = () => {
       setCurrentIndex(prev => prev + 1);
       setSelectedAnswer(null);
       setShowResult(false);
+      setAnswerResult(null);
     } else {
       handleComplete();
     }
@@ -277,7 +305,7 @@ const QuizPage = () => {
             <div className="space-y-4">
               {currentQuestion.options.map((option, index) => {
                 const isSelected = selectedAnswer === index;
-                const isCorrect = index === currentQuestion.correct_answer;
+                const isCorrect = answerResult && index === answerResult.correct_answer;
                 const showCorrect = showResult && isCorrect;
                 const showWrong = showResult && isSelected && !isCorrect;
 
@@ -285,12 +313,14 @@ const QuizPage = () => {
                   <button
                     key={index}
                     onClick={() => handleAnswer(index)}
-                    disabled={showResult}
+                    disabled={showResult || checkingAnswer}
                     className={`w-full p-4 rounded-2xl text-left transition-all ${
                       showCorrect
                         ? 'bg-green-100 border-2 border-green-500 dark:bg-green-900/30'
                         : showWrong
                         ? 'bg-red-100 border-2 border-red-500 dark:bg-red-900/30'
+                        : isSelected && checkingAnswer
+                        ? 'bg-primary/10 border-2 border-primary animate-pulse'
                         : isSelected
                         ? 'bg-primary/10 border-2 border-primary'
                         : 'bg-muted hover:bg-primary/5 border-2 border-transparent'
@@ -298,6 +328,7 @@ const QuizPage = () => {
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{option}</span>
+                      {checkingAnswer && isSelected && <Loader2 className="w-5 h-5 animate-spin" />}
                       {showCorrect && <CheckCircle className="w-6 h-6 text-green-500" />}
                       {showWrong && <XCircle className="w-6 h-6 text-red-500" />}
                     </div>
@@ -306,14 +337,14 @@ const QuizPage = () => {
               })}
             </div>
 
-            {showResult && currentQuestion.explanation && (
+            {showResult && answerResult?.explanation && (
               <div className="mt-6 p-4 bg-muted rounded-2xl">
                 <p className="text-sm text-muted-foreground">
                   <strong>Explanation:</strong>{' '}
                   {getLocalizedText(
-                    currentQuestion.explanation,
-                    currentQuestion.explanation_hi,
-                    currentQuestion.explanation_te
+                    answerResult.explanation,
+                    answerResult.explanation_hi,
+                    answerResult.explanation_te
                   )}
                 </p>
               </div>
