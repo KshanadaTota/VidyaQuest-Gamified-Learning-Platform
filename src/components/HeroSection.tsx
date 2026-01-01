@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Play, Sparkles, Star, Trophy, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
+import DemoModal from './DemoModal';
 
 const HeroSection = () => {
   const { t } = useLanguage();
+  const [showDemo, setShowDemo] = useState(false);
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
@@ -66,7 +68,12 @@ const HeroSection = () => {
                 {t('startLearning')}
               </Button>
             </Link>
-            <Button size="lg" variant="outline" className="text-lg px-8 py-6 rounded-2xl group">
+            <Button 
+              size="lg" 
+              variant="outline" 
+              className="text-lg px-8 py-6 rounded-2xl group"
+              onClick={() => setShowDemo(true)}
+            >
               <Play className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
               {t('watchDemo')}
             </Button>
@@ -99,6 +106,9 @@ const HeroSection = () => {
           />
         </svg>
       </div>
+
+      {/* Demo Modal */}
+      <DemoModal open={showDemo} onOpenChange={setShowDemo} />
     </section>
   );
 };
