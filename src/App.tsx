@@ -16,6 +16,7 @@ import Leaderboard from "./pages/Leaderboard";
 import Quiz from "./pages/Quiz";
 import Profile from "./pages/Profile";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ const App = () => (
                 </ProtectedRoute>
               } />
               <Route path="/teacher" element={<TeacherDashboard />} />
+              <Route path="/about" element={<About />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
