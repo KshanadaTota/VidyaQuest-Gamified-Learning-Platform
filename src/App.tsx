@@ -19,6 +19,7 @@ import TeacherDashboard from "./pages/TeacherDashboard";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import HelpCenter from "./pages/HelpCenter";
+import AITutor from "./pages/AITutor";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -69,6 +70,11 @@ const App = () => (
                 </ProtectedRoute>
               } />
               <Route path="/teacher" element={<TeacherDashboard />} />
+              <Route path="/ai-tutor" element={
+                <ProtectedRoute>
+                  <AITutor />
+                </ProtectedRoute>
+              } />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/help" element={<HelpCenter />} />
