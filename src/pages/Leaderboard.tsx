@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { Trophy, Medal, Star, Flame, Crown, ChevronUp, ChevronDown, Minus } from 'lucide-react';
+import { Trophy, Medal, Star, Flame, Crown, ChevronUp, ChevronDown, Minus, Share2, Facebook, Twitter } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Chatbot from '@/components/Chatbot';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Button } from '@/components/ui/button';
 
 const Leaderboard = () => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'weekly' | 'monthly' | 'allTime'>('weekly');
 
-  const leaderboardData = [
+  const weeklyData = [
     { rank: 1, name: 'Priya Sharma', avatar: '👧', xp: 12500, level: 15, streak: 42, change: 0 },
     { rank: 2, name: 'Rahul Kumar', avatar: '👦', xp: 11200, level: 14, streak: 38, change: 1 },
     { rank: 3, name: 'Ananya Patel', avatar: '👧', xp: 10800, level: 13, streak: 35, change: -1 },
@@ -22,6 +23,45 @@ const Leaderboard = () => {
     { rank: 10, name: 'Karthik Menon', avatar: '👦', xp: 6500, level: 8, streak: 14, change: -1 },
   ];
 
+  const monthlyData = [
+    { rank: 1, name: 'Aditya Verma', avatar: '👦', xp: 45200, level: 18, streak: 60, change: 2 },
+    { rank: 2, name: 'Priya Sharma', avatar: '👧', xp: 42800, level: 17, streak: 42, change: -1 },
+    { rank: 3, name: 'Meera Iyer', avatar: '👧', xp: 39500, level: 16, streak: 55, change: 0 },
+    { rank: 4, name: 'Rahul Kumar', avatar: '👦', xp: 36200, level: 15, streak: 38, change: 1 },
+    { rank: 5, name: 'Sanjay Desai', avatar: '👦', xp: 33800, level: 14, streak: 48, change: 3 },
+    { rank: 6, name: 'Ananya Patel', avatar: '👧', xp: 31200, level: 14, streak: 35, change: -2 },
+    { rank: 7, name: 'Rohan Pillai', avatar: '👦', xp: 28900, level: 13, streak: 30, change: 0 },
+    { rank: 8, name: 'Deepika Rani', avatar: '👧', xp: 26500, level: 12, streak: 28, change: 1 },
+    { rank: 9, name: 'Arjun Singh', avatar: '👦', xp: 24200, level: 12, streak: 28, change: -1 },
+    { rank: 10, name: 'Lakshmi Devi', avatar: '👧', xp: 22100, level: 11, streak: 25, change: 0 },
+  ];
+
+  const allTimeData = [
+    { rank: 1, name: 'Aditya Verma', avatar: '👦', xp: 125000, level: 25, streak: 180, change: 0 },
+    { rank: 2, name: 'Meera Iyer', avatar: '👧', xp: 118500, level: 24, streak: 165, change: 0 },
+    { rank: 3, name: 'Ravi Shankar', avatar: '👦', xp: 112800, level: 23, streak: 150, change: 1 },
+    { rank: 4, name: 'Priya Sharma', avatar: '👧', xp: 108200, level: 22, streak: 142, change: -1 },
+    { rank: 5, name: 'Suresh Babu', avatar: '👦', xp: 98500, level: 21, streak: 130, change: 0 },
+    { rank: 6, name: 'Anjali Mishra', avatar: '👧', xp: 92300, level: 20, streak: 120, change: 2 },
+    { rank: 7, name: 'Rahul Kumar', avatar: '👦', xp: 88900, level: 19, streak: 115, change: -1 },
+    { rank: 8, name: 'Pooja Krishnan', avatar: '👧', xp: 82500, level: 18, streak: 100, change: 0 },
+    { rank: 9, name: 'Sanjay Desai', avatar: '👦', xp: 78200, level: 17, streak: 95, change: 1 },
+    { rank: 10, name: 'Ananya Patel', avatar: '👧', xp: 74800, level: 17, streak: 90, change: -2 },
+  ];
+
+  const getLeaderboardData = () => {
+    switch (activeTab) {
+      case 'monthly':
+        return monthlyData;
+      case 'allTime':
+        return allTimeData;
+      default:
+        return weeklyData;
+    }
+  };
+
+  const leaderboardData = getLeaderboardData();
+
   const getRankBadge = (rank: number) => {
     if (rank === 1) return <Crown className="w-6 h-6 text-yellow-500" />;
     if (rank === 2) return <Medal className="w-6 h-6 text-gray-400" />;
@@ -33,6 +73,19 @@ const Leaderboard = () => {
     if (change > 0) return <ChevronUp className="w-4 h-4 text-green-500" />;
     if (change < 0) return <ChevronDown className="w-4 h-4 text-red-500" />;
     return <Minus className="w-4 h-4 text-muted-foreground" />;
+  };
+
+  const handleShare = (platform: 'facebook' | 'twitter' | 'copy') => {
+    const shareText = "Check out the VidyaQuest Leaderboard! I'm climbing the ranks! 🏆";
+    const shareUrl = window.location.href;
+    
+    if (platform === 'facebook') {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+    } else if (platform === 'twitter') {
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, '_blank');
+    } else {
+      navigator.clipboard.writeText(shareUrl);
+    }
   };
 
   return (
@@ -50,9 +103,40 @@ const Leaderboard = () => {
             <h1 className="font-display font-bold text-4xl md:text-5xl mb-4">
               {t('leaderboard')}
             </h1>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto mb-6">
               See how you compare with other students. Keep learning to climb the ranks!
             </p>
+            
+            {/* Social Share Buttons */}
+            <div className="flex justify-center gap-3">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => handleShare('facebook')}
+                className="flex items-center gap-2"
+              >
+                <Facebook className="w-4 h-4" />
+                Share
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => handleShare('twitter')}
+                className="flex items-center gap-2"
+              >
+                <Twitter className="w-4 h-4" />
+                Tweet
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => handleShare('copy')}
+                className="flex items-center gap-2"
+              >
+                <Share2 className="w-4 h-4" />
+                Copy Link
+              </Button>
+            </div>
           </div>
 
           {/* Top 3 Podium */}
