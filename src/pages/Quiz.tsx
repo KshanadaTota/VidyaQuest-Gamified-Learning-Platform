@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Timer, CheckCircle, XCircle, Trophy, ArrowRight, Loader2 } from 'lucide-react';
+import { Timer, CheckCircle, XCircle, Trophy, ArrowRight, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -52,27 +52,41 @@ const QuizPage = () => {
   const [timeLeft, setTimeLeft] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<{ type: 'quiz_not_found' | 'questions_failed' | 'network' | null; message: string } | null>(null);
   const [checkingAnswer, setCheckingAnswer] = useState(false);
   const [startTime] = useState(Date.now());
 
-  useEffect(() => {
-    const fetchQuiz = async () => {
-      if (!quizId) return;
+  const fetchQuiz = async () => {
+    if (!quizId) {
+      setError({ type: 'quiz_not_found', message: 'No quiz ID provided' });
+      setLoading(false);
+      return;
+    }
 
+    setLoading(true);
+    setError(null);
+
+    try {
       const { data: quizData, error: quizError } = await supabase
         .from('quizzes')
         .select('*')
         .eq('id', quizId)
-        .single();
+        .maybeSingle();
 
       if (quizError) {
         console.error('Error fetching quiz:', quizError);
-        toast({
-          title: 'Error',
-          description: 'Failed to load quiz',
-          variant: 'destructive',
-        });
-        navigate('/games');
+        if (quizError.message.includes('network') || quizError.message.includes('fetch')) {
+          setError({ type: 'network', message: 'Unable to connect. Please check your internet connection.' });
+        } else {
+          setError({ type: 'quiz_not_found', message: 'Failed to load quiz data. Please try again.' });
+        }
+        setLoading(false);
+        return;
+      }
+
+      if (!quizData) {
+        setError({ type: 'quiz_not_found', message: 'This quiz does not exist or may have been removed.' });
+        setLoading(false);
         return;
       }
 
@@ -82,20 +96,34 @@ const QuizPage = () => {
 
       if (questionsError) {
         console.error('Error fetching questions:', questionsError);
+        setError({ type: 'questions_failed', message: 'Failed to load quiz questions. The quiz may not be ready yet.' });
+        setLoading(false);
+        return;
+      }
+
+      if (!questionsData || questionsData.length === 0) {
+        setError({ type: 'questions_failed', message: 'This quiz has no questions yet. Please check back later.' });
+        setLoading(false);
         return;
       }
 
       setQuiz(quizData);
-      setQuestions((questionsData || []).map((q: { id: string; quiz_id: string; question: string; question_hi: string | null; question_te: string | null; options: unknown; order_index: number }) => ({
+      setQuestions(questionsData.map((q: { id: string; quiz_id: string; question: string; question_hi: string | null; question_te: string | null; options: unknown; order_index: number }) => ({
         ...q,
         options: Array.isArray(q.options) ? q.options : JSON.parse(q.options as string)
       })));
       setTimeLeft(quizData.time_limit_seconds);
       setLoading(false);
-    };
+    } catch (err) {
+      console.error('Unexpected error:', err);
+      setError({ type: 'network', message: 'An unexpected error occurred. Please try again.' });
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchQuiz();
-  }, [quizId, navigate, toast]);
+  }, [quizId]);
 
   useEffect(() => {
     if (timeLeft > 0 && !isComplete) {
@@ -210,7 +238,42 @@ const QuizPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading quiz...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 pt-24 pb-12">
+          <div className="max-w-md mx-auto text-center">
+            <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-6">
+              <AlertCircle className="w-10 h-10 text-destructive" />
+            </div>
+            <h1 className="font-display font-bold text-2xl mb-2">
+              {error.type === 'quiz_not_found' && 'Quiz Not Found'}
+              {error.type === 'questions_failed' && 'No Questions Available'}
+              {error.type === 'network' && 'Connection Error'}
+            </h1>
+            <p className="text-muted-foreground mb-8">{error.message}</p>
+            <div className="flex gap-4 justify-center">
+              <Button onClick={() => navigate('/games')} variant="outline">
+                Back to Games
+              </Button>
+              {error.type !== 'quiz_not_found' && (
+                <Button onClick={fetchQuiz} className="gap-2">
+                  <RefreshCw className="w-4 h-4" />
+                  Try Again
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
