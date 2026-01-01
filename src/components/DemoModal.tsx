@@ -50,15 +50,34 @@ const demoSlides = [
 
 const DemoModal = ({ open, onOpenChange }: DemoModalProps) => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const { t } = useLanguage();
 
   useEffect(() => {
     if (open) {
       setCurrentSlide(0);
+      setIsPaused(false);
     }
   }, [open]);
 
+  // Auto-play functionality
+  useEffect(() => {
+    if (!open || isPaused) return;
+
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => {
+        if (prev < demoSlides.length - 1) {
+          return prev + 1;
+        }
+        return 0; // Loop back to start
+      });
+    }, 4000); // Change slide every 4 seconds
+
+    return () => clearInterval(timer);
+  }, [open, isPaused]);
+
   const nextSlide = () => {
+    setIsPaused(true);
     if (currentSlide < demoSlides.length - 1) {
       setCurrentSlide(currentSlide + 1);
     } else {
@@ -67,9 +86,15 @@ const DemoModal = ({ open, onOpenChange }: DemoModalProps) => {
   };
 
   const prevSlide = () => {
+    setIsPaused(true);
     if (currentSlide > 0) {
       setCurrentSlide(currentSlide - 1);
     }
+  };
+
+  const goToSlide = (index: number) => {
+    setIsPaused(true);
+    setCurrentSlide(index);
   };
 
   const slide = demoSlides[currentSlide];
@@ -97,18 +122,28 @@ const DemoModal = ({ open, onOpenChange }: DemoModalProps) => {
               {slide.description}
             </p>
 
-            {/* Progress dots */}
+            {/* Progress dots with auto-play indicator */}
             <div className="flex justify-center gap-2 mt-6">
               {demoSlides.map((_, index) => (
                 <button
                   key={index}
-                  onClick={() => setCurrentSlide(index)}
-                  className={`w-2.5 h-2.5 rounded-full transition-all ${
+                  onClick={() => goToSlide(index)}
+                  className={`h-2.5 rounded-full transition-all relative overflow-hidden ${
                     index === currentSlide 
-                      ? 'bg-primary w-6' 
-                      : 'bg-muted-foreground/30 hover:bg-muted-foreground/50'
+                      ? 'bg-primary/30 w-8' 
+                      : 'bg-muted-foreground/30 hover:bg-muted-foreground/50 w-2.5'
                   }`}
-                />
+                >
+                  {index === currentSlide && !isPaused && (
+                    <span 
+                      className="absolute inset-0 bg-primary rounded-full animate-progress"
+                      style={{ animationDuration: '4s' }}
+                    />
+                  )}
+                  {index === currentSlide && isPaused && (
+                    <span className="absolute inset-0 bg-primary rounded-full" />
+                  )}
+                </button>
               ))}
             </div>
 
