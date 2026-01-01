@@ -71,7 +71,7 @@ const Subjects = () => {
       topics: ['Computers', 'Internet', 'Coding', 'Safety'],
     },
     {
-      id: 'engineering',
+      id: '27327b8f-0d58-40b9-8d14-d913eb6067c4',
       icon: Wrench,
       title: t('engineering'),
       description: 'Simple machines, Robotics & Building',
@@ -85,7 +85,7 @@ const Subjects = () => {
       topics: ['Machines', 'Circuits', 'Robotics', 'Design'],
     },
     {
-      id: 'social',
+      id: 'cd5a92da-3827-4016-bd95-3131f32e393b',
       icon: Globe,
       title: t('social'),
       description: 'History, Geography, Civics & Culture',
@@ -99,7 +99,7 @@ const Subjects = () => {
       topics: ['History', 'Geography', 'Civics', 'Culture'],
     },
     {
-      id: 'english',
+      id: 'b0f57071-1c82-4f30-bde7-5d090468274c',
       icon: Languages,
       title: t('english'),
       description: 'Grammar, Reading, Writing & Vocabulary',
