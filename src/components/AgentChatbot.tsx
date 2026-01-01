@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send, Bot, User, Sparkles, Loader2, Zap, BookOpen, Target, Brain, TrendingUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { MessageCircle, X, Send, Bot, User, Sparkles, Loader2, Zap, BookOpen, Target, Brain, TrendingUp, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -28,6 +29,7 @@ const toolIcons: Record<string, React.ReactNode> = {
   get_subjects: <BookOpen className="w-3 h-3" />,
   create_study_plan: <Brain className="w-3 h-3" />,
   explain_topic: <Zap className="w-3 h-3" />,
+  generate_practice_quiz: <Target className="w-3 h-3" />,
 };
 
 const toolLabels: Record<string, string> = {
@@ -36,9 +38,11 @@ const toolLabels: Record<string, string> = {
   get_subjects: "Loading Subjects",
   create_study_plan: "Creating Plan",
   explain_topic: "Explaining Topic",
+  generate_practice_quiz: "Generating Quiz",
 };
 
 const AgentChatbot = () => {
+  const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -221,6 +225,7 @@ const AgentChatbot = () => {
   const quickActions = [
     { label: "📊 My Progress", prompt: "Show me my learning progress" },
     { label: "🎯 Quiz Me", prompt: "Recommend some quizzes for me" },
+    { label: "📝 Practice Quiz", prompt: "Generate a practice quiz on science" },
     { label: "📅 Study Plan", prompt: "Create a study plan to improve my grades" },
   ];
 
@@ -263,6 +268,13 @@ const AgentChatbot = () => {
               className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center hover:bg-white/30 transition-colors"
             >
               <X className="w-5 h-5 text-primary-foreground" />
+            </button>
+            <button
+              onClick={() => navigate('/ai-tutor')}
+              className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center hover:bg-white/30 transition-colors"
+              title="Open full AI Tutor"
+            >
+              <Maximize2 className="w-5 h-5 text-primary-foreground" />
             </button>
           </div>
 

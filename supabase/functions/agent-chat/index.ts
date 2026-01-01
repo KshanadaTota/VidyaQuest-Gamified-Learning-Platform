@@ -96,6 +96,32 @@ const tools = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "generate_practice_quiz",
+      description: "Generate a practice quiz with multiple-choice questions on any topic. Use this when students ask to practice, test themselves, or want quiz questions on a topic.",
+      parameters: {
+        type: "object",
+        properties: {
+          topic: {
+            type: "string",
+            description: "The topic for the quiz (e.g., 'photosynthesis', 'fractions', 'Indian independence')",
+          },
+          num_questions: {
+            type: "number",
+            description: "Number of questions to generate (default: 5, max: 10)",
+          },
+          difficulty: {
+            type: "string",
+            enum: ["easy", "medium", "hard"],
+            description: "Difficulty level of questions",
+          },
+        },
+        required: ["topic"],
+      },
+    },
+  },
 ];
 
 serve(async (req) => {
@@ -253,6 +279,82 @@ IMPORTANT: When using tools, explain what you're doing. After getting results, p
             gradeLevel: args.grade_level || 8,
             context: "rural Indian student",
             message: `Ready to explain: ${args.topic}`
+          };
+        }
+
+        case "generate_practice_quiz": {
+          const topic = args.topic;
+          const numQuestions = Math.min(args.num_questions || 5, 10);
+          const difficulty = args.difficulty || "medium";
+
+          // Generate quiz using AI
+          const quizResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${LOVABLE_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: "google/gemini-2.5-flash",
+              messages: [
+                {
+                  role: "system",
+                  content: `You are an educational quiz generator for rural Indian students. Generate multiple-choice questions that are:
+- Age-appropriate for grades 6-12
+- Use simple, clear language
+- Include relatable examples from rural life when possible
+- Have exactly 4 options per question
+- Include helpful explanations`
+                },
+                {
+                  role: "user",
+                  content: `Generate ${numQuestions} ${difficulty} difficulty multiple-choice questions about "${topic}". 
+Return ONLY a valid JSON array with this exact format:
+[
+  {
+    "question": "Question text here?",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "correctAnswer": 0,
+    "explanation": "Brief explanation of the correct answer"
+  }
+]
+The correctAnswer is the 0-based index of the correct option.`
+                }
+              ],
+            }),
+          });
+
+          if (!quizResponse.ok) {
+            return {
+              error: "Failed to generate quiz",
+              message: "Could not create quiz questions. Please try again."
+            };
+          }
+
+          const quizData = await quizResponse.json();
+          let quizContent = quizData.choices?.[0]?.message?.content || "";
+          
+          // Extract JSON from response
+          try {
+            // Try to find JSON array in the response
+            const jsonMatch = quizContent.match(/\[[\s\S]*\]/);
+            if (jsonMatch) {
+              const questions = JSON.parse(jsonMatch[0]);
+              return {
+                quiz: {
+                  topic,
+                  questions: questions.slice(0, numQuestions)
+                },
+                message: `Generated ${numQuestions} practice questions on ${topic}`
+              };
+            }
+          } catch (e) {
+            console.error("Failed to parse quiz JSON:", e);
+          }
+
+          return {
+            error: "Failed to parse quiz",
+            message: "Quiz generation had an issue. Please try again with a different topic."
           };
         }
 
