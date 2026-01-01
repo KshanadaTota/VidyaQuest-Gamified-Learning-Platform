@@ -5,7 +5,7 @@ import FeaturesSection from '@/components/FeaturesSection';
 import SubjectsSection from '@/components/SubjectsSection';
 import CTASection from '@/components/CTASection';
 import Footer from '@/components/Footer';
-import Chatbot from '@/components/Chatbot';
+import AgentChatbot from '@/components/AgentChatbot';
 
 const Index = () => {
   return (
@@ -16,7 +16,7 @@ const Index = () => {
       <SubjectsSection />
       <CTASection />
       <Footer />
-      <Chatbot />
+      <AgentChatbot />
     </div>
   );
 };

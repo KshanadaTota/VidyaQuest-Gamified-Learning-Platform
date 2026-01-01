@@ -4,7 +4,7 @@ import { Gamepad2, Brain, Zap, Trophy, Clock, Star, Play, BookOpen } from 'lucid
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import Chatbot from '@/components/Chatbot';
+import AgentChatbot from '@/components/AgentChatbot';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -269,7 +269,7 @@ const Games = () => {
       </main>
 
       <Footer />
-      <Chatbot />
+      <AgentChatbot />
     </div>
   );
 };

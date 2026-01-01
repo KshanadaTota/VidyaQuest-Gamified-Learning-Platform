@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Trophy, Medal, Star, Flame, Crown, ChevronUp, ChevronDown, Minus, Share2, Facebook, Twitter, Link } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import Chatbot from '@/components/Chatbot';
+import AgentChatbot from '@/components/AgentChatbot';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -294,7 +294,7 @@ const Leaderboard = () => {
       </main>
 
       <Footer />
-      <Chatbot />
+      <AgentChatbot />
     </div>
   );
 };
