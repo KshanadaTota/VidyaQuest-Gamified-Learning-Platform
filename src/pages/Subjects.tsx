@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, BookOpen, Clock, Trophy } from 'lucide-react';
+import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, BookOpen, Clock, Trophy, Globe, Languages } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -83,6 +83,34 @@ const Subjects = () => {
       progress: 0,
       unlocked: false,
       topics: ['Machines', 'Circuits', 'Robotics', 'Design'],
+    },
+    {
+      id: 'social',
+      icon: Globe,
+      title: t('social'),
+      description: 'History, Geography, Civics & Culture',
+      gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+      lessons: 48,
+      duration: '13 hours',
+      xp: 720,
+      level: 3,
+      progress: 35,
+      unlocked: true,
+      topics: ['History', 'Geography', 'Civics', 'Culture'],
+    },
+    {
+      id: 'english',
+      icon: Languages,
+      title: t('english'),
+      description: 'Grammar, Reading, Writing & Vocabulary',
+      gradient: 'bg-gradient-to-br from-pink-500 to-rose-600',
+      lessons: 55,
+      duration: '16 hours',
+      xp: 850,
+      level: 4,
+      progress: 50,
+      unlocked: true,
+      topics: ['Grammar', 'Reading', 'Writing', 'Vocabulary'],
     },
   ];
 

@@ -67,6 +67,8 @@ const translations: Translations = {
   science: { en: 'Science', hi: 'विज्ञान', te: 'సైన్స్' },
   technology: { en: 'Technology', hi: 'प्रौद्योगिकी', te: 'టెక్నాలజీ' },
   engineering: { en: 'Engineering', hi: 'इंजीनियरिंग', te: 'ఇంజనీరింగ్' },
+  social: { en: 'Social Studies', hi: 'सामाजिक अध्ययन', te: 'సామాజిక శాస్త్రం' },
+  english: { en: 'English', hi: 'अंग्रेज़ी', te: 'ఆంగ్లం' },
   
   // Stats
   studentsLearning: { en: 'Students Learning', hi: 'छात्र सीख रहे हैं', te: 'విద్యార్థులు నేర్చుకుంటున్నారు' },
