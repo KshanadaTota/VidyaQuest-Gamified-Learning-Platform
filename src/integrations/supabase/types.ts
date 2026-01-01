@@ -336,6 +336,18 @@ export type Database = {
         Args: { _question_id: string; _selected_answer: number }
         Returns: Json
       }
+      get_quiz_questions_for_student: {
+        Args: { _quiz_id: string }
+        Returns: {
+          id: string
+          options: Json
+          order_index: number
+          question: string
+          question_hi: string
+          question_te: string
+          quiz_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
