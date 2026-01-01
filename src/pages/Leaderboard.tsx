@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Trophy, Medal, Star, Flame, Crown, ChevronUp, ChevronDown, Minus, Share2, Facebook, Twitter } from 'lucide-react';
+import { Trophy, Medal, Star, Flame, Crown, ChevronUp, ChevronDown, Minus, Share2, Facebook, Twitter, Link } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Chatbot from '@/components/Chatbot';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const Leaderboard = () => {
   const { t } = useLanguage();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'weekly' | 'monthly' | 'allTime'>('weekly');
 
   const weeklyData = [
@@ -75,7 +77,7 @@ const Leaderboard = () => {
     return <Minus className="w-4 h-4 text-muted-foreground" />;
   };
 
-  const handleShare = (platform: 'facebook' | 'twitter' | 'copy') => {
+  const handleShare = async (platform: 'facebook' | 'twitter' | 'copy') => {
     const shareText = "Check out the VidyaQuest Leaderboard! I'm climbing the ranks! 🏆";
     const shareUrl = window.location.href;
     
@@ -84,7 +86,19 @@ const Leaderboard = () => {
     } else if (platform === 'twitter') {
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, '_blank');
     } else {
-      navigator.clipboard.writeText(shareUrl);
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({
+          title: 'Link Copied!',
+          description: 'Leaderboard link copied to clipboard',
+        });
+      } catch (error) {
+        toast({
+          title: 'Failed to copy',
+          description: 'Please copy the URL manually',
+          variant: 'destructive',
+        });
+      }
     }
   };
 

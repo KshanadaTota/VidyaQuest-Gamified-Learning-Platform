@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight } from 'lucide-react';
+import { Calculator, Atom, Laptop, Wrench, Star, Lock, ChevronRight, Globe, Languages } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +11,8 @@ const SUBJECT_UUID_BY_ID: Record<string, string | null> = {
   science: '167f31b8-a9a1-42d1-9a06-f733365d339c',
   tech: '43273b25-1685-42f0-a196-0ba26c2bd5e5',
   engineering: null,
+  social: null,
+  english: null,
 };
 
 const SubjectsSection = () => {
@@ -94,6 +96,28 @@ const SubjectsSection = () => {
       level: 1,
       progress: 0,
       unlocked: false,
+    },
+    {
+      id: 'social',
+      icon: Globe,
+      title: t('social'),
+      gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+      lessons: 48,
+      xp: 720,
+      level: 3,
+      progress: 35,
+      unlocked: true,
+    },
+    {
+      id: 'english',
+      icon: Languages,
+      title: t('english'),
+      gradient: 'bg-gradient-to-br from-pink-500 to-rose-600',
+      lessons: 55,
+      xp: 850,
+      level: 4,
+      progress: 50,
+      unlocked: true,
     },
   ];
 
