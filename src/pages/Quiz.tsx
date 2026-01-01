@@ -76,12 +76,9 @@ const QuizPage = () => {
         return;
       }
 
-      // Fetch from the secure view that excludes correct_answer
+      // Fetch questions via secure RPC that excludes correct_answer
       const { data: questionsData, error: questionsError } = await supabase
-        .from('quiz_questions_student')
-        .select('*')
-        .eq('quiz_id', quizId)
-        .order('order_index');
+        .rpc('get_quiz_questions_for_student', { _quiz_id: quizId });
 
       if (questionsError) {
         console.error('Error fetching questions:', questionsError);
@@ -89,7 +86,7 @@ const QuizPage = () => {
       }
 
       setQuiz(quizData);
-      setQuestions(questionsData.map(q => ({
+      setQuestions((questionsData || []).map((q: { id: string; quiz_id: string; question: string; question_hi: string | null; question_te: string | null; options: unknown; order_index: number }) => ({
         ...q,
         options: Array.isArray(q.options) ? q.options : JSON.parse(q.options as string)
       })));
