@@ -280,56 +280,7 @@ export type Database = {
       }
     }
     Views: {
-      quiz_questions_student: {
-        Row: {
-          created_at: string | null
-          explanation: string | null
-          explanation_hi: string | null
-          explanation_te: string | null
-          id: string | null
-          options: Json | null
-          order_index: number | null
-          question: string | null
-          question_hi: string | null
-          question_te: string | null
-          quiz_id: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          explanation?: string | null
-          explanation_hi?: string | null
-          explanation_te?: string | null
-          id?: string | null
-          options?: Json | null
-          order_index?: number | null
-          question?: string | null
-          question_hi?: string | null
-          question_te?: string | null
-          quiz_id?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          explanation?: string | null
-          explanation_hi?: string | null
-          explanation_te?: string | null
-          id?: string | null
-          options?: Json | null
-          order_index?: number | null
-          question?: string | null
-          question_hi?: string | null
-          question_te?: string | null
-          quiz_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "quiz_questions_quiz_id_fkey"
-            columns: ["quiz_id"]
-            isOneToOne: false
-            referencedRelation: "quizzes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
       check_quiz_answer: {
